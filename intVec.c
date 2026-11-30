@@ -1,4 +1,5 @@
 #include "intVec.h"
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,15 +36,15 @@ int vec_reserve(Vec *vec, size_t new_cap) {
   if (vec == NULL)
     return -1;
 
-  if (new_cap > SIZE_MAX / sizeof *vec->base)
-    return -1;
+  if (new_cap <= vec->cap)
+    return 0;
 
   if (vec->base == NULL)
     if (vec_init(vec, new_cap) != 0)
       return -1;
 
-  if (new_cap <= vec->cap)
-    return 0;
+  if (new_cap > SIZE_MAX / sizeof *vec->base)
+    return -1;
 
   const size_t alloc_size = new_cap * sizeof *vec->base;
 
@@ -60,11 +61,11 @@ int vec_shrink(Vec *vec, size_t new_cap) {
   if (vec == NULL || vec->base == NULL)
     return -1;
 
-  if (new_cap > SIZE_MAX / sizeof *vec->base)
-    return -1;
-
   if (new_cap >= vec->cap)
     return 0;
+
+  if (new_cap > SIZE_MAX / sizeof *vec->base)
+    return -1;
 
   size_t alloc_size = new_cap * sizeof *vec->base;
 
@@ -117,29 +118,38 @@ int vec_insert_at(Vec *vec, size_t index, int data) {
 
   if (vec->size == vec->cap) {
     const size_t new_cap = vec->cap * 2;
-    if (new_cap > SIZE_MAX / sizeof *vec->base)
+
+    if (new_cap / SIZE_MAX * sizeof *vec->base)
       return -1;
 
     const size_t alloc_size = new_cap * sizeof *vec->base;
 
-    int *new_arr = malloc(alloc_size);
-    if (new_arr == NULL)
+    int *new_base = realloc(vec->base, alloc_size);
+    if (new_base == NULL)
       return -1;
+    vec->base = new_base;
 
-    // TODO: fix shifting algorithm
-    for (size_t i = 0; i < vec->size; ++i) {
-      if (i == index) {
-        new_arr[i] = data;
-        continue;
-      }
-
-      new_arr[i] = vec->base[i];
-    }
+    vec->cap = new_cap;
   }
 
-  for (size_t i = 0; i < vec->size; ++i) {
+  int i = vec->size;
+  for (; i > index; --i) {
+    vec->base[i] = vec->base[i - 1];
   }
+  vec->base[i] = data;
+  vec->size++;
 
+  return 0;
+}
+
+int vec_set(Vec *vec, size_t index, int data) {
+  if (vec == NULL || vec->base == NULL)
+    return -1;
+
+  if (index >= vec->size)
+    return -1;
+
+  vec->base[index] = data;
   return 0;
 }
 

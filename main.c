@@ -5,19 +5,18 @@
 int main() {
   Vec v = {0};
 
-  vecPushBack(&v, 10);
-  vecPushBack(&v, 20);
-  vecPushBack(&v, 30);
-  vecPushBack(&v, 40);
-  vecPushBack(&v, 50);
-  vecPrint(&v);
+  vec_init(&v, 2);
+  vec_pushback(&v, 10);
+  vec_pushback(&v, 20);
+  vec_insert_at(&v, 0, 99);
+  vec_insert_at(&v, 0, 99);
+  vec_insert_at(&v, 0, 99);
+
+  vec_print(&v);
+
   LOG(v);
 
-  vecShrink(&v, 3);
-  vecPrint(&v);
-  LOG(v);
-
-  vecDestroy(&v);
+  vec_destroy(&v);
 
   return 0;
 }
