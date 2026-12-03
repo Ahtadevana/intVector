@@ -5,22 +5,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// TODO: vector custom errors
+Vec_Err vec_init(Vec *vec, size_t init_size) {
+  if (vec == NULL)
+    return VEC_IS_NULL;
 
-// TODO: size isnt initialized
-int vec_init(Vec *vec, size_t init_size) {
-  if (init_size == 0 || vec == NULL || vec->base != NULL)
-    return -1;
+  if (vec->base != NULL)
+    return VEC_BASE_ALREADY_INIT;
 
   if (init_size > SIZE_MAX / sizeof *vec->base)
-    return -1;
+    return VEC_SIZE_T_OVERFLOW;
 
   vec->base = malloc(init_size * sizeof *vec->base);
   if (vec->base == NULL)
-    return -1;
+    return VEC_BAD_ALLOC;
 
+  vec->size = 0;
   vec->cap = init_size;
-  return 0;
+
+  return VEC_OK;
 }
 
 void vec_destroy(Vec *vec) {
@@ -33,29 +35,33 @@ void vec_destroy(Vec *vec) {
   vec->size = vec->cap = 0;
 }
 
-// TODO: reserve control flow problem
-int vec_reserve(Vec *vec, size_t new_cap) {
+// TODO: finish where u left off bro
+Vec_Err vec_reserve(Vec *vec, size_t new_cap) {
   if (vec == NULL)
-    return -1;
+    return VEC_IS_NULL;
 
   if (new_cap <= vec->cap)
-    return 0;
+    return VEC_OK;
 
-  if (vec->base == NULL)
-    if (vec_init(vec, new_cap) != 0)
-      return -1;
+  if (vec->base == NULL) {
+    Vec_Err err = vec_init(vec, new_cap);
+    if (err != VEC_OK)
+      return err;
 
-  if (new_cap > SIZE_MAX / sizeof *vec->base)
-    return -1;
+  } else {
+    if (new_cap > SIZE_MAX / sizeof *vec->base)
+      return VEC_SIZE_T_OVERFLOW;
 
-  const size_t alloc_size = new_cap * sizeof *vec->base;
+    const size_t alloc_size = new_cap * sizeof *vec->base;
 
-  int *new_base = realloc(vec->base, alloc_size);
-  if (new_base == NULL)
-    return -1;
-  vec->base = new_base;
+    int *new_base = realloc(vec->base, alloc_size);
+    if (new_base == NULL)
+      return VEC_BAD_REALLOC;
+    vec->base = new_base;
 
-  vec->cap = new_cap;
+    vec->cap = new_cap;
+  }
+
   return 0;
 }
 
