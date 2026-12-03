@@ -1,4 +1,5 @@
 #include "intVec.h"
+
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -6,6 +7,7 @@
 
 // TODO: vector custom errors
 
+// TODO: size isnt initialized
 int vec_init(Vec *vec, size_t init_size) {
   if (init_size == 0 || vec == NULL || vec->base != NULL)
     return -1;
@@ -22,16 +24,16 @@ int vec_init(Vec *vec, size_t init_size) {
 }
 
 void vec_destroy(Vec *vec) {
-  if (vec == NULL)
+  if (vec == NULL || vec->base == NULL)
     return;
 
   free(vec->base);
   vec->base = NULL;
 
-  vec->size = 0;
-  vec->cap = 0;
+  vec->size = vec->cap = 0;
 }
 
+// TODO: reserve control flow problem
 int vec_reserve(Vec *vec, size_t new_cap) {
   if (vec == NULL)
     return -1;
@@ -89,11 +91,10 @@ int vec_pushback(Vec *vec, int data) {
       return -1;
 
   if (vec->size == vec->cap) {
-    const size_t new_cap = vec->cap * 2;
-
-    if (new_cap > SIZE_MAX / sizeof *vec->base)
+    if (vec->cap * 2 > SIZE_MAX / sizeof *vec->base)
       return -1;
 
+    const size_t new_cap = vec->cap * 2;
     const size_t alloc_size = new_cap * sizeof *vec->base;
 
     int *new_base = realloc(vec->base, alloc_size);
@@ -104,11 +105,13 @@ int vec_pushback(Vec *vec, int data) {
     vec->cap = new_cap;
   }
 
-  vec->base[vec->size] = data;
-  vec->size++;
+  vec->base[vec->size++] = data;
   return 0;
 }
 
+// TODO: vec_insert_at wrong overflow check
+// TODO: vec_insert_at dont reject insertion at the end
+// TODO: vec_insert_at dont cast size_t to int
 int vec_insert_at(Vec *vec, size_t index, int data) {
   if (vec == NULL || vec->base == NULL)
     return -1;
@@ -117,11 +120,10 @@ int vec_insert_at(Vec *vec, size_t index, int data) {
     return -1;
 
   if (vec->size == vec->cap) {
-    const size_t new_cap = vec->cap * 2;
-
-    if (new_cap / SIZE_MAX * sizeof *vec->base)
+    if (vec->cap * 2 / SIZE_MAX * sizeof *vec->base)
       return -1;
 
+    const size_t new_cap = vec->cap * 2;
     const size_t alloc_size = new_cap * sizeof *vec->base;
 
     int *new_base = realloc(vec->base, alloc_size);
@@ -161,6 +163,31 @@ int vec_popback(Vec *vec) {
   return 0;
 }
 
+int vec_clear(Vec *vec) {
+  if (vec == NULL || vec->base == NULL || vec->size == 0)
+    return -1;
+
+  vec->size = 0;
+  return 0;
+}
+
+// TODO: unnecessary iteration
+int vec_remove_at(Vec *vec, size_t index) {
+  if (vec == NULL || vec->base == NULL)
+    return -1;
+
+  if (index >= vec->size)
+    return -1;
+
+  for (size_t i = 0; i + 1 < vec->size; ++i) {
+    if (i >= index)
+      vec->base[i] = vec->base[i + 1];
+  }
+  vec->size--;
+
+  return 0;
+}
+
 int vec_get_at(const Vec *vec, size_t index, int *result) {
   if (vec == NULL || vec->base == NULL)
     return -1;
@@ -193,4 +220,4 @@ void vec_print(const Vec *vec) {
   printf("]\n");
 }
 
-bool is_empty(const Vec *vec) { return vec->size == 0; }
+bool vec_is_empty(const Vec *vec) { return vec->size == 0; }
