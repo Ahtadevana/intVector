@@ -12,6 +12,9 @@ Vec_Err vec_init(Vec *vec, size_t init_size) {
   if (vec->base != NULL)
     return VEC_BASE_ALREADY_INIT;
 
+  if (init_size == 0)
+    return VEC_OK;
+
   if (init_size > SIZE_MAX / sizeof *vec->base)
     return VEC_SIZE_T_OVERFLOW;
 
@@ -35,7 +38,6 @@ void vec_destroy(Vec *vec) {
   vec->size = vec->cap = 0;
 }
 
-// TODO: finish where u left off bro
 Vec_Err vec_reserve(Vec *vec, size_t new_cap) {
   if (vec == NULL)
     return VEC_IS_NULL;
@@ -57,62 +59,67 @@ Vec_Err vec_reserve(Vec *vec, size_t new_cap) {
     int *new_base = realloc(vec->base, alloc_size);
     if (new_base == NULL)
       return VEC_BAD_REALLOC;
-    vec->base = new_base;
 
+    vec->base = new_base;
     vec->cap = new_cap;
   }
-
-  return 0;
+  return VEC_OK;
 }
 
 int vec_shrink(Vec *vec, size_t new_cap) {
-  if (vec == NULL || vec->base == NULL)
-    return -1;
+  if (vec == NULL)
+    return VEC_IS_NULL;
+
+  if (vec->base == NULL)
+    return VEC_BASE_UNINITIALIZED;
 
   if (new_cap >= vec->cap)
-    return 0;
+    return VEC_OK;
 
-  if (new_cap > SIZE_MAX / sizeof *vec->base)
-    return -1;
-
-  size_t alloc_size = new_cap * sizeof *vec->base;
+  const size_t alloc_size = new_cap * sizeof *vec->base;
 
   int *new_base = realloc(vec->base, alloc_size);
   if (new_base == NULL)
-    return -1;
-  vec->base = new_base;
+    return VEC_BAD_REALLOC;
 
+  vec->base = new_base;
   vec->size = new_cap < vec->size ? new_cap : vec->size;
   vec->cap = new_cap;
 
-  return 0;
+  return VEC_OK;
 }
 
 int vec_pushback(Vec *vec, int data) {
   if (vec == NULL)
-    return -1;
+    return VEC_IS_NULL;
 
-  if (vec->base == NULL)
-    if (vec_init(vec, 1) != 0)
-      return -1;
+  if (vec->base == NULL) {
+    Vec_Err err = vec_init(vec, 1);
+    if (err != VEC_OK)
+      return err;
+  }
 
   if (vec->size == vec->cap) {
-    if (vec->cap * 2 > SIZE_MAX / sizeof *vec->base)
-      return -1;
+    if (vec->cap > SIZE_MAX / 2)
+      return VEC_SIZE_T_OVERFLOW;
 
     const size_t new_cap = vec->cap * 2;
+
+    if (new_cap > SIZE_MAX / sizeof *vec->base)
+      return VEC_SIZE_T_OVERFLOW;
+
     const size_t alloc_size = new_cap * sizeof *vec->base;
 
     int *new_base = realloc(vec->base, alloc_size);
     if (new_base == NULL)
-      return -1;
-    vec->base = new_base;
+      return VEC_BAD_REALLOC;
 
+    vec->base = new_base;
     vec->cap = new_cap;
   }
-
   vec->base[vec->size++] = data;
-  return 0;
+
+  return VEC_OK;
 }
 
 // TODO: vec_insert_at wrong overflow check
