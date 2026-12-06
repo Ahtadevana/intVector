@@ -66,7 +66,7 @@ Vec_Err vec_reserve(Vec *vec, size_t new_cap) {
   return VEC_OK;
 }
 
-int vec_shrink(Vec *vec, size_t new_cap) {
+Vec_Err vec_shrink(Vec *vec, size_t new_cap) {
   if (vec == NULL)
     return VEC_IS_NULL;
 
@@ -89,7 +89,7 @@ int vec_shrink(Vec *vec, size_t new_cap) {
   return VEC_OK;
 }
 
-int vec_pushback(Vec *vec, int data) {
+Vec_Err vec_pushback(Vec *vec, int data) {
   if (vec == NULL)
     return VEC_IS_NULL;
 
@@ -122,50 +122,73 @@ int vec_pushback(Vec *vec, int data) {
   return VEC_OK;
 }
 
-// TODO: vec_insert_at wrong overflow check
-// TODO: vec_insert_at dont reject insertion at the end
-// TODO: vec_insert_at dont cast size_t to int
-int vec_insert_at(Vec *vec, size_t index, int data) {
-  if (vec == NULL || vec->base == NULL)
-    return -1;
+Vec_Err vec_insert_at(Vec *vec, size_t index, int data) {
+  if (vec == NULL)
+    return VEC_IS_NULL;
 
-  if (index >= vec->size)
-    return -1;
+  if (vec->base == NULL) {
+    if (index != 0)
+      return VEC_INDEX_OUT_OF_BOUNDS;
+
+    Vec_Err err = vec_pushback(vec, data);
+    if (err != VEC_OK)
+      return err;
+
+    return VEC_OK;
+  }
+
+  if (index > vec->size)
+    return VEC_INDEX_OUT_OF_BOUNDS;
+
+  if (vec->size == index) {
+    Vec_Err err = vec_pushback(vec, data);
+    if (err != VEC_OK)
+      return err;
+
+    return VEC_OK;
+  }
 
   if (vec->size == vec->cap) {
-    if (vec->cap * 2 / SIZE_MAX * sizeof *vec->base)
-      return -1;
+    if (vec->cap > SIZE_MAX / 2)
+      return VEC_SIZE_T_OVERFLOW;
 
     const size_t new_cap = vec->cap * 2;
+
+    if (new_cap > SIZE_MAX / sizeof *vec->base)
+      return VEC_SIZE_T_OVERFLOW;
+
     const size_t alloc_size = new_cap * sizeof *vec->base;
 
     int *new_base = realloc(vec->base, alloc_size);
     if (new_base == NULL)
-      return -1;
-    vec->base = new_base;
+      return VEC_BAD_REALLOC;
 
+    vec->base = new_base;
     vec->cap = new_cap;
   }
 
-  int i = vec->size;
-  for (; i > index; --i) {
-    vec->base[i] = vec->base[i - 1];
-  }
-  vec->base[i] = data;
+  size_t shift_idx = vec->size;
+  for (; shift_idx > index; --shift_idx)
+    vec->base[shift_idx] = vec->base[shift_idx - 1];
+
+  vec->base[shift_idx] = data;
   vec->size++;
 
-  return 0;
+  return VEC_OK;
 }
 
-int vec_set(Vec *vec, size_t index, int data) {
-  if (vec == NULL || vec->base == NULL)
-    return -1;
+Vec_Err vec_set(Vec *vec, size_t index, int data) {
+  if (vec == NULL)
+    return VEC_IS_NULL;
+
+  if (vec->base == NULL)
+    return VEC_BASE_UNINITIALIZED;
 
   if (index >= vec->size)
-    return -1;
+    return VEC_INDEX_OUT_OF_BOUNDS;
 
   vec->base[index] = data;
-  return 0;
+  return VEC_OK;
 }
 
 int vec_popback(Vec *vec) {

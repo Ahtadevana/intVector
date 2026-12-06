@@ -6,18 +6,22 @@ TARGET = a
 CFLAGS = -Wall -Wextra -Wpedantic -Wshadow \
 		 -Werror -Wconversion -Wdouble-promotion \
 		 -Wundef
-SANITIZER = -fsanitize= address, undefined
+GDBFLAGS = -tui
+SANITIZER = -fsanitize=address,undefined
 
 $(TARGET): $(SRC)
 	$(CC) $(SRC) $(CFLAGS) $(SANITIZER) -o $(TARGET)
 
-.PHONY: run clean test
+.PHONY: run test debug clean
 
 run: $(TARGET)
 	./$(TARGET)
 
 test:
 	$(CC) $(SRC) -o $(TARGET) && ./$(TARGET)
+
+debug:
+	$(CC) $(SRC) -o $(TARGET) -g && gdb $(GDBFLAGS) $(TARGET)
 
 clean:
 	rm -f $(TARGET)

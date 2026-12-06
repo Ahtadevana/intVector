@@ -16,7 +16,7 @@ typedef enum {
   VEC_BASE_UNINITIALIZED,
   VEC_BASE_ALREADY_INIT,
   VEC_SIZE_T_OVERFLOW,
-  VEC_OUT_OF_BOUNDS,
+  VEC_INDEX_OUT_OF_BOUNDS,
   VEC_BAD_ALLOC,
   VEC_BAD_REALLOC,
 } Vec_Err;
@@ -25,11 +25,11 @@ Vec_Err vec_init(Vec *vec, size_t init_size);
 void vec_destroy(Vec *vec);
 
 Vec_Err vec_reserve(Vec *vec, size_t new_cap);
-int vec_shrink(Vec *vec, size_t new_cap);
+Vec_Err vec_shrink(Vec *vec, size_t new_cap);
 
-int vec_pushback(Vec *vec, int data);
-int vec_insert_at(Vec *vec, size_t index, int data);
-int vec_set(Vec *vec, size_t index, int data);
+Vec_Err vec_pushback(Vec *vec, int data);
+Vec_Err vec_insert_at(Vec *vec, size_t index, int data);
+Vec_Err vec_set(Vec *vec, size_t index, int data);
 
 int vec_popback(Vec *vec);
 int vec_clear(Vec *vec);
