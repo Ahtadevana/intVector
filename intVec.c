@@ -29,7 +29,7 @@ Vec_Err vec_init(Vec *vec, size_t init_size) {
 }
 
 void vec_destroy(Vec *vec) {
-  if (vec == NULL || vec->base == NULL)
+  if (vec == NULL)
     return;
 
   free(vec->base);
@@ -49,7 +49,6 @@ Vec_Err vec_reserve(Vec *vec, size_t new_cap) {
     Vec_Err err = vec_init(vec, new_cap);
     if (err != VEC_OK)
       return err;
-
   } else {
     if (new_cap > SIZE_MAX / sizeof *vec->base)
       return VEC_SIZE_T_OVERFLOW;
@@ -66,6 +65,9 @@ Vec_Err vec_reserve(Vec *vec, size_t new_cap) {
   return VEC_OK;
 }
 
+// TODO: fix to shrink_to_fit
+// TODO: new_cap 0 is perfectly FINE? no.
+// TODO: size_t overflow
 Vec_Err vec_shrink(Vec *vec, size_t new_cap) {
   if (vec == NULL)
     return VEC_IS_NULL;
@@ -98,7 +100,6 @@ Vec_Err vec_pushback(Vec *vec, int data) {
     if (err != VEC_OK)
       return err;
   }
-
   if (vec->size == vec->cap) {
     if (vec->cap > SIZE_MAX / 2)
       return VEC_SIZE_T_OVERFLOW;
@@ -136,7 +137,6 @@ Vec_Err vec_insert_at(Vec *vec, size_t index, int data) {
 
     return VEC_OK;
   }
-
   if (index > vec->size)
     return VEC_INDEX_OUT_OF_BOUNDS;
 
@@ -147,7 +147,6 @@ Vec_Err vec_insert_at(Vec *vec, size_t index, int data) {
 
     return VEC_OK;
   }
-
   if (vec->size == vec->cap) {
     if (vec->cap > SIZE_MAX / 2)
       return VEC_SIZE_T_OVERFLOW;
@@ -166,7 +165,6 @@ Vec_Err vec_insert_at(Vec *vec, size_t index, int data) {
     vec->base = new_base;
     vec->cap = new_cap;
   }
-
   size_t shift_idx = vec->size;
   for (; shift_idx > index; --shift_idx)
     vec->base[shift_idx] = vec->base[shift_idx - 1];
@@ -202,7 +200,7 @@ Vec_Err vec_popback(Vec *vec) {
     return VEC_ALREADY_EMPTY;
 
   vec->size--;
-  return 0;
+  return VEC_OK;
 }
 
 Vec_Err vec_clear(Vec *vec) {
@@ -228,6 +226,14 @@ Vec_Err vec_remove_at(Vec *vec, size_t index) {
 
   if (vec->size == 0)
     return VEC_ALREADY_EMPTY;
+
+  if (index >= vec->size)
+    return VEC_INDEX_OUT_OF_BOUNDS;
+
+  if (index == vec->size - 1) {
+    vec->size--;
+    return VEC_OK;
+  }
 
   for (size_t shift_idx = index; shift_idx < vec->size - 1; ++shift_idx)
     vec->base[shift_idx] = vec->base[shift_idx + 1];
@@ -258,12 +264,10 @@ void vec_print(const Vec *vec) {
     printf("NULL\n");
     return;
   }
-
   if (vec->base == NULL) {
-    printf("[]NULL\n");
+    printf("<uninitialized>\n");
     return;
   }
-
   printf("[ ");
   for (size_t i = 0; i < vec->size; ++i) {
     printf("%d ", vec->base[i]);
@@ -271,4 +275,4 @@ void vec_print(const Vec *vec) {
   printf("]\n");
 }
 
-bool vec_is_empty(const Vec *vec) { return vec->size == 0; }
+bool vec_is_empty(const Vec *vec) { return vec == NULL || vec->size == 0; }
