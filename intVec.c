@@ -191,48 +191,63 @@ Vec_Err vec_set(Vec *vec, size_t index, int data) {
   return VEC_OK;
 }
 
-int vec_popback(Vec *vec) {
-  if (vec == NULL || vec->base == NULL || vec->size == 0)
-    return -1;
+Vec_Err vec_popback(Vec *vec) {
+  if (vec == NULL)
+    return VEC_IS_NULL;
+
+  if (vec->base == NULL)
+    return VEC_BASE_UNINITIALIZED;
+
+  if (vec->size == 0)
+    return VEC_ALREADY_EMPTY;
 
   vec->size--;
   return 0;
 }
 
-int vec_clear(Vec *vec) {
-  if (vec == NULL || vec->base == NULL || vec->size == 0)
-    return -1;
+Vec_Err vec_clear(Vec *vec) {
+  if (vec == NULL)
+    return VEC_IS_NULL;
+
+  if (vec->base == NULL)
+    return VEC_BASE_UNINITIALIZED;
+
+  if (vec->size == 0)
+    return VEC_ALREADY_EMPTY;
 
   vec->size = 0;
   return 0;
 }
 
-// TODO: unnecessary iteration
-int vec_remove_at(Vec *vec, size_t index) {
-  if (vec == NULL || vec->base == NULL)
-    return -1;
+Vec_Err vec_remove_at(Vec *vec, size_t index) {
+  if (vec == NULL)
+    return VEC_IS_NULL;
 
-  if (index >= vec->size)
-    return -1;
+  if (vec->base == NULL)
+    return VEC_BASE_UNINITIALIZED;
 
-  for (size_t i = 0; i + 1 < vec->size; ++i) {
-    if (i >= index)
-      vec->base[i] = vec->base[i + 1];
-  }
+  if (vec->size == 0)
+    return VEC_ALREADY_EMPTY;
+
+  for (size_t shift_idx = index; shift_idx < vec->size - 1; ++shift_idx)
+    vec->base[shift_idx] = vec->base[shift_idx + 1];
+
   vec->size--;
-
-  return 0;
+  return VEC_OK;
 }
 
-int vec_get_at(const Vec *vec, size_t index, int *result) {
-  if (vec == NULL || vec->base == NULL)
-    return -1;
+Vec_Err vec_get_at(const Vec *vec, size_t index, int *result) {
+  if (vec == NULL)
+    return VEC_IS_NULL;
 
-  if (index >= vec->size)
-    return -1;
+  if (vec->base == NULL)
+    return VEC_BASE_UNINITIALIZED;
 
   if (result == NULL)
-    return -1;
+    return VEC_NULL_ARG;
+
+  if (index >= vec->size)
+    return VEC_INDEX_OUT_OF_BOUNDS;
 
   *result = vec->base[index];
   return 0;

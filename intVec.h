@@ -15,10 +15,12 @@ typedef enum {
   VEC_IS_NULL,
   VEC_BASE_UNINITIALIZED,
   VEC_BASE_ALREADY_INIT,
+  VEC_ALREADY_EMPTY,
   VEC_SIZE_T_OVERFLOW,
   VEC_INDEX_OUT_OF_BOUNDS,
   VEC_BAD_ALLOC,
   VEC_BAD_REALLOC,
+  VEC_NULL_ARG,
 } Vec_Err;
 
 Vec_Err vec_init(Vec *vec, size_t init_size);
@@ -31,11 +33,11 @@ Vec_Err vec_pushback(Vec *vec, int data);
 Vec_Err vec_insert_at(Vec *vec, size_t index, int data);
 Vec_Err vec_set(Vec *vec, size_t index, int data);
 
-int vec_popback(Vec *vec);
-int vec_clear(Vec *vec);
-int vec_remove_at(Vec *vec, size_t index);
+Vec_Err vec_popback(Vec *vec);
+Vec_Err vec_clear(Vec *vec);
+Vec_Err vec_remove_at(Vec *vec, size_t index);
 
-int vec_get_at(const Vec *vec, size_t index, int *result);
+Vec_Err vec_get_at(const Vec *vec, size_t index, int *result);
 
 void vec_print(const Vec *vec);
 
