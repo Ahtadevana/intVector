@@ -5,9 +5,7 @@ TARGET = a
 
 CFLAGS = -Wall -Wextra -Wpedantic -Wshadow \
 		 -Werror -Wconversion -Wdouble-promotion \
-		 -Wundef
-GDBFLAGS = -tui
-SANITIZER = -fsanitize=address,undefined
+		 -Wundef -fsanitize=address,undefined
 
 $(TARGET): $(SRC)
 	$(CC) $(SRC) $(CFLAGS) $(SANITIZER) -o $(TARGET)
@@ -18,10 +16,10 @@ run: $(TARGET)
 	./$(TARGET)
 
 test:
-	$(CC) $(SRC) -o $(TARGET) && ./$(TARGET)
+	$(CC) $(SRC) -o $(TARGET) $(CFLAGS) && ./$(TARGET)
 
 debug:
-	$(CC) $(SRC) -o $(TARGET) -g && gdb $(GDBFLAGS) $(TARGET)
+	$(CC) $(SRC) -o $(TARGET) $(CFLAGS) -g && gdb $(TARGET)
 
 clean:
 	rm -f $(TARGET)

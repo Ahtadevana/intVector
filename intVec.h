@@ -20,14 +20,14 @@ typedef enum {
   VEC_INDEX_OUT_OF_BOUNDS,
   VEC_BAD_ALLOC,
   VEC_BAD_REALLOC,
-  VEC_NULL_ARG,
+  VEC_NULL_OUTPUT,
 } Vec_Err;
 
 Vec_Err vec_init(Vec *vec, size_t init_size);
 void vec_destroy(Vec *vec);
 
 Vec_Err vec_reserve(Vec *vec, size_t new_cap);
-Vec_Err vec_shrink(Vec *vec, size_t new_cap);
+Vec_Err vec_shrink_to_fit(Vec *vec);
 
 Vec_Err vec_pushback(Vec *vec, int data);
 Vec_Err vec_insert_at(Vec *vec, size_t index, int data);

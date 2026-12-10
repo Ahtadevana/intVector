@@ -65,29 +65,31 @@ Vec_Err vec_reserve(Vec *vec, size_t new_cap) {
   return VEC_OK;
 }
 
-// TODO: fix to shrink_to_fit
-// TODO: new_cap 0 is perfectly FINE? no.
-// TODO: size_t overflow
-Vec_Err vec_shrink(Vec *vec, size_t new_cap) {
+Vec_Err vec_shrink_to_fit(Vec *vec) {
   if (vec == NULL)
     return VEC_IS_NULL;
 
   if (vec->base == NULL)
     return VEC_BASE_UNINITIALIZED;
 
-  if (new_cap >= vec->cap)
+  if (vec->size == vec->cap)
     return VEC_OK;
 
-  const size_t alloc_size = new_cap * sizeof *vec->base;
+  if (vec->size == 0) {
+    vec_destroy(vec);
+    return VEC_OK;
+  }
+  if (vec->size > SIZE_MAX / sizeof *vec->base)
+    return VEC_SIZE_T_OVERFLOW;
+
+  const size_t alloc_size = vec->size * sizeof *vec->base;
 
   int *new_base = realloc(vec->base, alloc_size);
   if (new_base == NULL)
     return VEC_BAD_REALLOC;
-
   vec->base = new_base;
-  vec->size = new_cap < vec->size ? new_cap : vec->size;
-  vec->cap = new_cap;
 
+  vec->cap = vec->size;
   return VEC_OK;
 }
 
@@ -250,7 +252,7 @@ Vec_Err vec_get_at(const Vec *vec, size_t index, int *result) {
     return VEC_BASE_UNINITIALIZED;
 
   if (result == NULL)
-    return VEC_NULL_ARG;
+    return VEC_NULL_OUTPUT;
 
   if (index >= vec->size)
     return VEC_INDEX_OUT_OF_BOUNDS;
