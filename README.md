@@ -68,3 +68,28 @@ int main() {
 ```
 
 ## API
+| Name | Purpose |
+| :--- | :--- |
+| vec_init(Vec *vec, size_t init_size) | Allocate vector on size |
+| vec_destroy(Vec *vec); | Free the vector base |
+| vec_reserve(Vec *vec, size_t new_cap) | Reserve size (must be above current capacity) |
+| vec_shrink_to_fit(Vec *vec) | Shrink capacity to fit current size |
+| vec_pushback(Vec *vec, int data) | Push int to the end |
+| vec_insert_at(Vec *vec, size_t index, int data)  | Insert int at an index |
+| vec_set(Vec *vec, size_t index, int data) | Replace an int at an index |
+| vec_popback(Vec *vec) | Pop the last int |
+| vec_clear(Vec *vec) | Clear all of the vector's contents |
+| vec_remove_at(Vec *vec, size_t index) | Remove int at an index |
+| vec_get_at(const Vec *vec, size_t index, int *result) | Get an int at an index |
+| vec_print(const Vec *vec) | Display the vector |
+| vec_is_empty(const Vec *vec) | true if empty getter |
+
+## Design Decisions
+### Implementation Choices:
+- Vector growth size, my implementation currently doubles its capacity whenever reallocation is needed. Therefore best used for small vectors.
+- Explicit error values, custom error values are currently stored under the `Vec_Err` enum. It is to specify certain caught errors, making it easier to debug.
+- The struct `Vec` is the caller's responsibility, my implementation only responsible for initializing and maintaining the vector base. Therefore, zero-initialize `Vec` is advised.
+
+### Restraints
+- Must zero-initialize `Vec` beforehand. The `Vec` object is the caller's responsibility.
+- A few under/overflow checks could still be bypassed. Avoid passing in `-1` or `SIZE_MAX + 1` arguments.
