@@ -1,9 +1,9 @@
 CC = gcc
 
 SRC = main.c intVec.c
-TARGET = a
+TARGET = main
 
-CFLAGS = -Wall -Wextra -Wpedantic -Wshadow \
+CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -Wshadow \
 		 -Werror -Wconversion -Wdouble-promotion \
 		 -Wundef -fsanitize=address,undefined
 
