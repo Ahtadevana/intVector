@@ -263,7 +263,7 @@ Vec_Err vec_get_at(const Vec *vec, size_t index, int *result) {
 
 void vec_print(const Vec *vec) {
   if (vec == NULL) {
-    printf("NULL\n");
+    printf("<nil>\n");
     return;
   }
   if (vec->base == NULL) {
